@@ -9,11 +9,14 @@ import type { AssetResource } from "@t3tools/contracts/assets";
 import type { EnvironmentId, ThreadId, TurnItemId } from "@t3tools/contracts/baseSchemas";
 import {
   HTML_RENDER_NATIVE_SELECTION_SCRIPT,
+  HTML_RENDER_REFER_COOLDOWN_MS,
+  readHtmlRenderReferRequest,
   readHtmlRenderSelection,
   htmlRenderFileName,
   htmlRenderFrameHeight,
   htmlRenderThemeFragment,
   htmlRenderThemeMessage,
+  type HtmlRenderReferRequest,
   type HtmlRenderReference,
   type HtmlRenderTheme,
 } from "@t3tools/shared/htmlRender";
@@ -90,6 +93,7 @@ function htmlRenderResource(attachmentId: string, title: string) {
 function HtmlRenderFrame(props: {
   readonly uri: string;
   readonly onCite?: ((text: string) => boolean) | undefined;
+  readonly onRefer?: ((request: HtmlRenderReferRequest) => boolean) | undefined;
   readonly nested: boolean;
   readonly onLoad: () => void;
   readonly onLoadError?: () => void;
@@ -107,6 +111,7 @@ function HtmlRenderFrame(props: {
   const [loaded, setLoaded] = useState(false);
   const [overflow, setOverflow] = useState(NO_OVERFLOW);
   const crashes = useRef(0);
+  const lastReferAt = useRef(-Infinity);
   const post = useRef<PostToPage | null>(null);
   const shownTheme = useRef<HtmlRenderTheme | null>(null);
   useEffect(() => {
@@ -160,6 +165,14 @@ function HtmlRenderFrame(props: {
         onTerminate={restart}
         onMessage={(data) => {
           const message = parseMessage(data);
+          const refer = readHtmlRenderReferRequest(message);
+          if (refer !== undefined) {
+            const now = Date.now();
+            if (now - lastReferAt.current < HTML_RENDER_REFER_COOLDOWN_MS) return;
+            lastReferAt.current = now;
+            props.onRefer?.(refer);
+            return;
+          }
           const selection = readHtmlRenderSelection(message);
           if (selection !== undefined) setSelected(selection?.text ?? "");
           if (selection && props.nested && container.current) {
@@ -367,6 +380,17 @@ export function TimelineHtmlRender(props: {
                     )
                 : undefined
             }
+            onRefer={
+              props.citeItemId && props.canQuote
+                ? (request) =>
+                    insertComposerCitation(
+                      props,
+                      htmlRenderCitation(props, props.citeItemId!, request.text, {
+                        label: request.label,
+                      }),
+                    )
+                : undefined
+            }
             nested
             onLoad={page.handleLoad}
             onLoadError={page.handleLoadError}
@@ -415,6 +439,17 @@ export function HtmlRenderScreen() {
                   if (inserted) navigation.goBack();
                   return inserted;
                 }
+              : undefined
+          }
+          onRefer={
+            params.citeItemId && !locked
+              ? (request) =>
+                  insertComposerCitation(
+                    params,
+                    htmlRenderCitation(params, params.citeItemId!, request.text, {
+                      label: request.label,
+                    }),
+                  )
               : undefined
           }
           nested={false}

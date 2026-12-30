@@ -173,6 +173,7 @@ export function AssistantCitationEmbed({
       copyMarkdown={serializeAssistantCitation(citation)}
       cardCopyMarkdown={serializeAssistantCitation(quoted)}
       label={gt`Go to quoted response: ${{ label: assistantCitationLabel(quoted) }}`}
+      title={citation.label}
       comment={comment}
       leading={leading}
       trailing={trailing}
@@ -320,6 +321,7 @@ export function AssistantCitationChip({
     <Link
       {...sourceLinkProps}
       className="inline-flex min-w-0 items-center gap-[0.2em] self-baseline text-inherit no-underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-current rounded-sm"
+      title={citation.label ? citation.text : undefined}
       aria-label={gt`View cited assistant text: ${{ label }}`}
     >
       <QuoteIcon aria-hidden="true" />

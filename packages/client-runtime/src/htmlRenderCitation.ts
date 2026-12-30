@@ -1,4 +1,7 @@
-import type { AssistantCitation } from "@t3tools/contracts/assistantCitations";
+import {
+  ASSISTANT_CITATION_MAX_LABEL_LENGTH,
+  type AssistantCitation,
+} from "@t3tools/contracts/assistantCitations";
 import { MessageId } from "@t3tools/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 
@@ -6,13 +9,16 @@ export function htmlRenderCitation(
   thread: ScopedThreadRef,
   itemId: string,
   text: string,
+  options?: { readonly label?: string | undefined },
 ): AssistantCitation {
+  const label = options?.label?.trim();
   return {
     version: 1,
     environmentId: thread.environmentId,
     threadId: thread.threadId,
     messageId: MessageId.make(itemId),
     text,
+    ...(label ? { label: label.slice(0, ASSISTANT_CITATION_MAX_LABEL_LENGTH) } : {}),
     start: 0,
     end: text.length,
     prefix: "",

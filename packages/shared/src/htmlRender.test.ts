@@ -6,6 +6,7 @@ import {
   injectHtmlRenderBootstrap,
   readHtmlRenderImageRequest,
   readHtmlRenderLinkRequest,
+  readHtmlRenderReferRequest,
 } from "./htmlRender.ts";
 import { htmlRenderFromToolItem } from "./toolOutput.ts";
 
@@ -165,6 +166,47 @@ describe("readHtmlRenderImageRequest", () => {
         }),
       ).toEqual({ images: [{ src: generic, name: "Image" }], index: 0 });
     }
+  });
+
+  it("validates and normalizes html_render refer requests", () => {
+    const refer = (params: Record<string, unknown>) => ({
+      jsonrpc: "2.0",
+      method: "t3/notifications/refer",
+      params,
+    });
+
+    expect(
+      readHtmlRenderReferRequest(
+        refer({
+          label: "  Approve hunk 1  ",
+          text: "Drop legacy_tokens",
+          data: { hunkId: "h1", decision: "approve" },
+        }),
+      ),
+    ).toEqual({
+      label: "Approve hunk 1",
+      text: 'Drop legacy_tokens\n{"hunkId":"h1","decision":"approve"}',
+    });
+
+    expect(readHtmlRenderReferRequest(refer({ text: "Only text" }))).toEqual({
+      text: "Only text",
+    });
+
+    expect(readHtmlRenderReferRequest(refer({ label: "Plan A", data: { choice: "A" } }))).toEqual({
+      label: "Plan A",
+      text: '{"choice":"A"}',
+    });
+
+    expect(readHtmlRenderReferRequest(refer({ label: "Only label" }))).toEqual({
+      label: "Only label",
+      text: "Only label",
+    });
+
+    expect(readHtmlRenderReferRequest(refer({}))).toBeUndefined();
+    expect(readHtmlRenderReferRequest(refer({ text: "   " }))).toBeUndefined();
+    expect(readHtmlRenderReferRequest(refer({ text: "x".repeat(8001) }))).toBeUndefined();
+    expect(readHtmlRenderReferRequest(refer({ label: 123, text: "ok" }))).toBeUndefined();
+    expect(readHtmlRenderReferRequest(refer({ data: () => {} }))).toBeUndefined();
   });
 });
 

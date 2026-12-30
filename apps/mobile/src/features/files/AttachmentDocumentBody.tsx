@@ -1,4 +1,5 @@
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { HtmlRenderReferRequest } from "@t3tools/shared/htmlRender";
 import { useGT } from "gt-react-native";
 import { View } from "react-native";
 
@@ -38,6 +39,7 @@ export function AttachmentDocumentBody(props: {
   readonly name: string;
   readonly environmentId: EnvironmentId | null;
   readonly onCite?: ((text: string) => boolean) | undefined;
+  readonly onRefer?: ((request: HtmlRenderReferRequest) => boolean) | undefined;
   readonly htmlRender: boolean;
   readonly nativeViewer: "pending" | "open" | "unavailable" | null;
   readonly nativeError: string | null;
@@ -115,6 +117,7 @@ export function AttachmentDocumentBody(props: {
     return props.htmlRender ? (
       <HtmlRenderWebView
         onCite={props.onCite}
+        onRefer={props.onRefer}
         key={document.uri}
         uri={document.uri}
         title={props.name}

@@ -18,7 +18,9 @@ import {
   filePreviewRestoreScrollMessage,
   isFilePreviewScrollRestored,
   readFilePreviewScroll,
+  type HtmlRenderReferRequest,
   type HtmlRenderShortcut,
+  HTML_RENDER_REFER_COOLDOWN_MS,
   htmlRenderShortcutsMessage,
   HTML_RENDER_CONTAIN_SCROLL_FRAGMENT,
   HTML_RENDER_INERT_LINKS_FRAGMENT,
@@ -28,6 +30,7 @@ import {
   htmlRenderResult,
   readHtmlRenderContentSize,
   readHtmlRenderImageRequest,
+  readHtmlRenderReferRequest,
   readHtmlRenderSelection,
   readHtmlRenderKeyDown,
   readHtmlRenderLinkRequest,
@@ -372,6 +375,7 @@ export function HtmlRenderDocument(props: {
   readonly onSelectionHandled?: () => void;
   readonly onAskInSideChat?: ((text: string) => boolean) | undefined;
   readonly onCite?: ((text: string) => boolean) | undefined;
+  readonly onRefer?: ((request: HtmlRenderReferRequest) => boolean) | undefined;
   readonly src: string;
   readonly title: string;
   readonly frameRef?: React.RefObject<HTMLIFrameElement | null>;
@@ -423,6 +427,7 @@ export function HtmlRenderDocument(props: {
   };
   const [expandedImage, setExpandedImage] = useState<ExpandedImagePreview | null>(null);
   const [followHeight] = useState(htmlRenderHeightFollower);
+  const lastReferAt = useRef(-Infinity);
   const postTheme = () => {
     frameRef.current?.contentWindow?.postMessage(htmlRenderThemeMessage(theme), "*");
   };
@@ -567,6 +572,14 @@ export function HtmlRenderDocument(props: {
     const imageRequest = readHtmlRenderImageRequest(event.data);
     if (imageRequest !== undefined) {
       setExpandedImage({ images: [...imageRequest.images], index: imageRequest.index });
+      return;
+    }
+    const referRequest = readHtmlRenderReferRequest(event.data);
+    if (referRequest !== undefined) {
+      const now = performance.now();
+      if (now - lastReferAt.current < HTML_RENDER_REFER_COOLDOWN_MS) return;
+      lastReferAt.current = now;
+      props.onRefer?.(referRequest);
     }
   });
   // Attach at commit because a fast page may post its initial height before passive effects run.

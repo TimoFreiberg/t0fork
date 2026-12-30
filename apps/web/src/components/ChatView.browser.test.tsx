@@ -32,6 +32,7 @@ import {
   COMPOSER_CONTEXT_CLIPBOARD_MIME,
   decodeComposerContextFragment,
 } from "@t3tools/shared/composerContextClipboard";
+import { injectHtmlRenderBootstrap } from "@t3tools/shared/htmlRender";
 import { formatComposerContextReference } from "@t3tools/shared/composerContextReferences";
 import type * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -1794,4 +1795,106 @@ it("opening the sidebar sheet with its shortcut closes the composer model picker
     expect(document.querySelector('[data-mobile="true"][data-open]')).not.toBeNull(),
   );
   await expect.element(search).not.toBeInTheDocument();
+});
+it("appends labeled composer reference chips from window.t3.refer clicks without stealing focus", async () => {
+  await page.viewport(1400, 900);
+  const thread = threadWithHistory("refer-preview", 1);
+  const reply = thread.items[1]!;
+  const html =
+    injectHtmlRenderBootstrap(`<!doctype html><html><body style="margin:0;display:flex;gap:8px;padding:8px">
+    <button id="h1" type="button">Approve hunk 1</button>
+    <button id="h2" type="button">Skip hunk 2</button>
+    <script>
+      parent.postMessage({ loaded: true }, "*");
+      document.getElementById("h1").addEventListener("click", () => {
+        window.t3.refer({
+          label: "Approve hunk 1",
+          text: "Drop legacy_tokens",
+          data: { hunkId: "h1", decision: "approve" },
+        });
+      });
+      document.getElementById("h2").addEventListener("click", () => {
+        window.t3.refer({
+          label: "Skip hunk 2",
+          text: "Keep audit_log index",
+        });
+      });
+    </script>
+  </body></html>`);
+  using _asset = answerRpc(WS_METHODS.assetsCreateUrl, () =>
+    Effect.succeed({
+      relativeUrl: `data:text/html,${encodeURIComponent(`${html}<!--`)}`,
+      expiresAt: Number.MAX_SAFE_INTEGER,
+    }),
+  );
+  using _environment = installFakeEnvironment([
+    {
+      ...thread,
+      items: [
+        thread.items[0]!,
+        {
+          id: TurnItemId.make("refer-preview-render"),
+          threadId: thread.id,
+          runId: reply.runId,
+          nodeId: null,
+          providerThreadId: null,
+          providerTurnId: null,
+          nativeItemRef: null,
+          parentItemId: null,
+          ordinal: 1,
+          status: "completed",
+          title: null,
+          startedAt: reply.startedAt,
+          completedAt: reply.completedAt,
+          updatedAt: reply.updatedAt,
+          type: "dynamic_tool",
+          toolName: "mcp__t3-code__html_render",
+          input: { title: "Planner", height: 120 },
+          output: {
+            structuredContent: {
+              htmlRender: { attachmentId: "refer-preview.html", title: "Planner", height: 120 },
+            },
+            content: [],
+          },
+        },
+        { ...reply, ordinal: 2 },
+      ],
+    },
+  ]);
+  let loaded = false;
+  const listener = new AbortController();
+  using _listener = { [Symbol.dispose]: () => listener.abort() };
+  window.addEventListener(
+    "message",
+    ({ data }) => {
+      loaded ||= data?.loaded === true;
+    },
+    { signal: listener.signal },
+  );
+  await using _app = await openApp(`/${ENVIRONMENT_ID}/${thread.id}`);
+  const planner = page.getByTitle("Planner");
+  await expect.element(planner).toBeInTheDocument();
+  planner.element().scrollIntoView();
+  await vi.waitFor(() => expect(loaded).toBe(true));
+
+  let nowOffset = 0;
+  const realNow = performance.now.bind(performance);
+  using _now = vi.spyOn(performance, "now").mockImplementation(() => realNow() + nowOffset);
+
+  const frame = page.frameLocator(planner);
+  await frame.getByRole("button", { name: "Approve hunk 1" }).click();
+
+  const editor = page.getByTestId("composer-editor");
+  await expect.element(editor).toHaveTextContent("Approve hunk 1");
+  await expect.element(page.getByPlaceholder("Add an optional comment...")).not.toBeInTheDocument();
+
+  nowOffset += 200;
+  await frame.getByRole("button", { name: "Skip hunk 2" }).click();
+  await expect.element(editor).toHaveTextContent("Approve hunk 1 Skip hunk 2");
+
+  // Inspecting the chip reveals the immutable payload text before send.
+  await editor.getByRole("button", { name: "Add comment to citation" }).first().click();
+  await expect
+    .element(page.getByText('Drop legacy_tokens {"hunkId":"h1","decision":"approve"}'))
+    .toBeVisible();
 });

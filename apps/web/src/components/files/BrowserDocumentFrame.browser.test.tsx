@@ -438,6 +438,65 @@ describe("HtmlRenderDocument", () => {
       .element(page.getByRole("dialog").getByRole("img", { name: "Faded" }))
       .toBeVisible();
   });
+
+  it("delivers window.t3.refer only on trusted user clicks and blocks script-initiated or duplicate calls", async () => {
+    const html = injectHtmlRenderBootstrap(`<!doctype html><html><body>
+      <button id="approve" type="button">Approve</button>
+      <script>
+        const results = [];
+        results.push({ stage: "load", ok: window.t3.refer({ label: "Auto", text: "Should fail" }) });
+        const button = document.getElementById("approve");
+        button.addEventListener("click", () => {
+          const first = window.t3.refer({
+            label: "Approve migration",
+            text: "Drop legacy_tokens",
+            data: { id: "mig-1", decision: "approve" },
+          });
+          const second = window.t3.refer({
+            label: "Duplicate",
+            text: "Should be blocked in same click",
+          });
+          results.push({ stage: "click", first, second });
+          parent.postMessage({ referResults: results }, "*");
+        });
+        button.click();
+        parent.postMessage({ referResults: results }, "*");
+      </script>
+    </body></html>`);
+    const src = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+    using _url = { [Symbol.dispose]: () => URL.revokeObjectURL(src) };
+    const onRefer = vi.fn(() => true);
+    let latestResults: Array<Record<string, unknown>> = [];
+    const listener = new AbortController();
+    using _listener = { [Symbol.dispose]: () => listener.abort() };
+    window.addEventListener(
+      "message",
+      (event) => {
+        if (Array.isArray(event.data?.referResults)) latestResults = event.data.referResults;
+      },
+      { signal: listener.signal },
+    );
+    await using screen = await render(
+      <HtmlRenderDocument src={src} title="Planner" onRefer={onRefer} />,
+    );
+
+    await vi.waitFor(() => expect(latestResults.length).toBe(2));
+    expect(latestResults[0]).toEqual({ stage: "load", ok: false });
+    expect(latestResults[1]).toEqual({ stage: "click", first: false, second: false });
+    expect(onRefer).not.toHaveBeenCalled();
+
+    await page
+      .frameLocator(screen.getByTitle("Planner"))
+      .getByRole("button", { name: "Approve" })
+      .click();
+
+    await vi.waitFor(() => expect(onRefer).toHaveBeenCalledTimes(1));
+    expect(onRefer).toHaveBeenCalledWith({
+      label: "Approve migration",
+      text: 'Drop legacy_tokens\n{"id":"mig-1","decision":"approve"}',
+    });
+    expect(latestResults[2]).toEqual({ stage: "click", first: true, second: false });
+  });
 });
 
 const scrollIntoViewPage = injectHtmlRenderBootstrap(`<!doctype html><html><head><style>

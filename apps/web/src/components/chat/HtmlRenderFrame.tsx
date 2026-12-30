@@ -7,6 +7,7 @@ import {
   HTML_RENDER_SELECTION_PARAM,
   htmlRenderFileName,
   htmlRenderFitHeight,
+  type HtmlRenderReferRequest,
   type HtmlRenderReference,
 } from "@t3tools/shared/htmlRender";
 import { T, useGT, Var } from "gt-react";
@@ -56,6 +57,7 @@ function ExpandedHtmlRender(
 export function HtmlRenderFrame(props: {
   readonly onAskInSideChat?: ((text: string) => boolean) | undefined;
   readonly onCite?: ((text: string) => boolean) | undefined;
+  readonly onRefer?: ((request: HtmlRenderReferRequest) => boolean) | undefined;
   readonly environmentId: EnvironmentId;
   readonly htmlRender: HtmlRenderReference;
   readonly threadRef: ScopedThreadRef | undefined;
@@ -114,6 +116,7 @@ export function HtmlRenderFrame(props: {
             threadRef={props.threadRef}
             onAskInSideChat={props.onAskInSideChat}
             onCite={props.onCite}
+            onRefer={props.onRefer}
             className="block size-full"
             containScroll
             awaitingHeight={knownHeight === undefined}
@@ -169,6 +172,7 @@ export function HtmlRenderFrame(props: {
               threadRef={props.threadRef}
               onAskInSideChat={props.onAskInSideChat}
               onCite={props.onCite}
+              onRefer={props.onRefer}
               onClose={() => setExpandedSrc(null)}
             />
           ) : null}

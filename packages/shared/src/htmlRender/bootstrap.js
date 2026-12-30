@@ -1,4 +1,5 @@
 import { listenForImages } from "./openImage.js";
+import { installReferBridge } from "./refer.js";
 import { containedScrollIntoView } from "./scrollIntoView.js";
 import { listenForShortcuts } from "./shortcuts.js";
 import {
@@ -141,6 +142,7 @@ if (sheet) {
     },
     true,
   );
+  installReferBridge();
   if (window.parent !== window) {
     if (containScroll) Element.prototype.scrollIntoView = containedScrollIntoView;
     reportSize();

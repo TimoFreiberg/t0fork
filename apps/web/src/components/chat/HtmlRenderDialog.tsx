@@ -2,6 +2,7 @@ import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import {
   HTML_RENDER_COLUMN_WIDTH,
   htmlRenderFitHeight,
+  type HtmlRenderReferRequest,
   type HtmlRenderReference,
 } from "@t3tools/shared/htmlRender";
 import { useGT } from "gt-react";
@@ -18,6 +19,7 @@ import { Dialog, DialogPopup, DialogTitle } from "../ui/dialog";
 export function HtmlRenderDialog(props: {
   readonly onAskInSideChat?: ((text: string) => boolean) | undefined;
   readonly onCite?: ((text: string) => boolean) | undefined;
+  readonly onRefer?: ((request: HtmlRenderReferRequest) => boolean) | undefined;
   readonly src: string;
   readonly htmlRender: HtmlRenderReference;
   readonly threadRef?: ScopedThreadRef | undefined;
@@ -77,6 +79,7 @@ export function HtmlRenderDialog(props: {
                   onContentHeight={(height) => setContentHeight(height)}
                   {...(props.onComplete ? { onComplete: props.onComplete } : {})}
                   onCite={props.onCite}
+                  onRefer={props.onRefer}
                   onAskInSideChat={props.onAskInSideChat}
                   onSelectionHandled={props.onClose}
                   onUnhandledEscape={props.onClose}

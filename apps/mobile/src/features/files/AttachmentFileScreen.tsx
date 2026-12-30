@@ -308,6 +308,31 @@ export function AttachmentFileScreen(props: AttachmentFileScreenProps) {
               }
             : undefined
         }
+        onRefer={
+          environmentId &&
+          threadId &&
+          params.citeItemId &&
+          citeDraft &&
+          !saving &&
+          pendingSendOwnerKey !== citeDraft
+            ? (request) => {
+                const citation = htmlRenderCitation(
+                  { environmentId, threadId },
+                  params.citeItemId!,
+                  request.text,
+                  { label: request.label },
+                );
+                const inserted = insertComposerCitation(citeDraft, citation);
+                if (!inserted) {
+                  Dialog.alert(
+                    gt`Could not add quote`,
+                    gt`This quote would make the message too long to send. Shorten the draft or select less text.`,
+                  );
+                }
+                return inserted;
+              }
+            : undefined
+        }
         nativeViewer={nativeViewer}
         nativeError={nativeError}
         onOpenNative={() => {

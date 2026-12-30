@@ -469,6 +469,7 @@ export interface ChatComposerHandle {
   citeAssistantText: (
     citation: AssistantCitation,
     sourceAnchor?: AssistantCitationSourceAnchor,
+    options?: { readonly openComment?: boolean | undefined },
   ) => boolean;
   replyToResponse: (response: ResponseContextRecord) => boolean;
   openModelPicker: () => void;
@@ -4705,14 +4706,19 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         }
         return insertComposerTextAtEndStable(paste.text, { clipboardPaste: paste });
       },
-      citeAssistantText: (citation, sourceAnchor) =>
+      citeAssistantText: (citation, sourceAnchor, options) =>
         insertComposerTextStable(
           formatAssistantCitationForComposer(citation, citation.comment),
-          "cursor",
-          {
-            ensureLeadingBoundary: true,
-            ...(sourceAnchor ? { citationCommentAnchor: sourceAnchor } : {}),
-          },
+          options?.openComment === false ? "end" : "cursor",
+          options?.openComment === false
+            ? {
+                ensureLeadingBoundary: true,
+                focus: false,
+              }
+            : {
+                ensureLeadingBoundary: true,
+                ...(sourceAnchor ? { citationCommentAnchor: sourceAnchor } : {}),
+              },
         ),
       replyToResponse: (response) => {
         // An open question owns the composer, and its answer would not carry the reply.

@@ -462,6 +462,16 @@ export function HtmlRenderTimelineRow({
       >
         <HtmlRenderFrame
           onCite={selectionAction(ctx.onCiteAssistantText)}
+          onRefer={
+            threadRef && ctx.onCiteAssistantText
+              ? (request) =>
+                  ctx.onCiteAssistantText!(
+                    htmlRenderCitation(threadRef, row.id, request.text, { label: request.label }),
+                    undefined,
+                    { openComment: false },
+                  )
+              : undefined
+          }
           onAskInSideChat={selectionAction(ctx.onAskAssistantTextInSideChat)}
           key={row.htmlRender.attachmentId}
           environmentId={ctx.activeThreadEnvironmentId}

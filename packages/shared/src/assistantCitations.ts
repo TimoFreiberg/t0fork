@@ -2,6 +2,7 @@ import {
   ASSISTANT_CITATION_CONTEXT_LENGTH,
   ASSISTANT_CITATION_MAX_COMMENT_LENGTH,
   ASSISTANT_CITATION_MAX_ID_LENGTH,
+  ASSISTANT_CITATION_MAX_LABEL_LENGTH,
   ASSISTANT_CITATION_MAX_TEXT_LENGTH,
   AssistantCitation,
 } from "@t3tools/contracts/assistantCitations";
@@ -15,6 +16,7 @@ export const MAX_CITATION_HREF_LENGTH =
   9 *
     (ASSISTANT_CITATION_MAX_TEXT_LENGTH +
       ASSISTANT_CITATION_MAX_COMMENT_LENGTH +
+      ASSISTANT_CITATION_MAX_LABEL_LENGTH +
       3 * ASSISTANT_CITATION_MAX_ID_LENGTH +
       2 * ASSISTANT_CITATION_CONTEXT_LENGTH) +
   1_000;
@@ -51,6 +53,7 @@ export function formatAssistantCitationHref(citation: AssistantCitation): string
     prefix: citation.prefix,
     suffix: citation.suffix,
   });
+  if (citation.label !== undefined) query.set("label", citation.label);
   if (citation.comment !== undefined) query.set("comment", citation.comment);
   return `${CITATION_HREF_PREFIX}${path}?${query}`;
 }
@@ -76,9 +79,13 @@ export function parseAssistantCitationHref(href: string): AssistantCitation | nu
     }
     const requiredKeys = ["text", "start", "end", "prefix", "suffix"];
     const comment = url.searchParams.get("comment");
+    const label = url.searchParams.get("label");
     if (
-      url.searchParams.size !== requiredKeys.length + (comment === null ? 0 : 1) ||
-      requiredKeys.some((key) => url.searchParams.getAll(key).length !== 1)
+      url.searchParams.size !==
+        requiredKeys.length + (comment === null ? 0 : 1) + (label === null ? 0 : 1) ||
+      requiredKeys.some((key) => url.searchParams.getAll(key).length !== 1) ||
+      (comment !== null && url.searchParams.getAll("comment").length !== 1) ||
+      (label !== null && url.searchParams.getAll("label").length !== 1)
     ) {
       return null;
     }
@@ -96,6 +103,7 @@ export function parseAssistantCitationHref(href: string): AssistantCitation | nu
         end: Number(end),
         prefix: url.searchParams.get("prefix"),
         suffix: url.searchParams.get("suffix"),
+        ...(label === null ? {} : { label }),
         ...(comment === null ? {} : { comment }),
       }),
     );
@@ -105,7 +113,10 @@ export function parseAssistantCitationHref(href: string): AssistantCitation | nu
 }
 
 export function assistantCitationLabel(citation: AssistantCitation): string {
-  const preview = (citation.comment?.trim() || citation.text).replace(/\s+/g, " ");
+  const preview = (citation.comment?.trim() || citation.label?.trim() || citation.text).replace(
+    /\s+/g,
+    " ",
+  );
   if (preview.length <= 64) return preview;
   return `${preview.slice(0, splitsSurrogatePair(preview, 64) ? 63 : 64)}…`;
 }

@@ -176,6 +176,14 @@ export function AssistantCitationCommentEditor({
       }}
     >
       <TextFieldDictationCover speech={speech} inset="flush">
+        {citation.label ? (
+          <div
+            className="mb-1.5 max-h-24 overflow-y-auto rounded-md bg-muted/60 px-2 py-1.5 font-mono text-xs whitespace-pre-wrap break-words text-muted-foreground"
+            dir={textDirection(citation.text)}
+          >
+            {citation.text}
+          </div>
+        ) : null}
         <textarea
           ref={textareaRef}
           readOnly={speech.freezesEditor}

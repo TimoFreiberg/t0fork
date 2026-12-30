@@ -9,12 +9,15 @@ import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
   HTML_RENDER_NATIVE_OPEN_IMAGE_SCRIPT,
   HTML_RENDER_NATIVE_SELECTION_SCRIPT,
+  HTML_RENDER_REFER_COOLDOWN_MS,
+  readHtmlRenderReferRequest,
   readHtmlRenderSelection,
   htmlRenderFileName,
   htmlRenderFrameHeight,
   htmlRenderThemeFragment,
   htmlRenderThemeMessage,
   readHtmlRenderImageRequest,
+  type HtmlRenderReferRequest,
   type HtmlRenderReference,
   type HtmlRenderTheme,
 } from "@t3tools/shared/htmlRender";
@@ -116,6 +119,7 @@ export function HtmlRenderWebView(props: {
   readonly uri: string;
   readonly title: string;
   readonly onCite?: ((text: string) => boolean) | undefined;
+  readonly onRefer?: ((request: HtmlRenderReferRequest) => boolean) | undefined;
   readonly nested: boolean;
   readonly onLoad?: () => void;
   readonly onLoadError?: () => void;
@@ -135,6 +139,7 @@ export function HtmlRenderWebView(props: {
   const [preview, setPreview] = useState<FilePreviewSource | null>(null);
   const webView = useRef<WebView<object>>(null);
   const crashes = useRef(0);
+  const lastReferAt = useRef(-Infinity);
   const shownTheme = useRef<HtmlRenderTheme | null>(null);
   const source = { uri: props.uri + htmlRenderThemeFragment(initialTheme) };
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- posts theme changes into the already loaded WebView
@@ -223,6 +228,14 @@ export function HtmlRenderWebView(props: {
             setPreview(image);
             return;
           }
+          const refer = readHtmlRenderReferRequest(message);
+          if (refer !== undefined) {
+            const now = Date.now();
+            if (now - lastReferAt.current < HTML_RENDER_REFER_COOLDOWN_MS) return;
+            lastReferAt.current = now;
+            props.onRefer?.(refer);
+            return;
+          }
           const selection = readHtmlRenderSelection(message);
           if (selection !== undefined) setSelected(selection?.text ?? "");
           if (selection && props.nested) {
@@ -285,6 +298,7 @@ function NewSessionListener(props: {
 
 export function ThreadHtmlRender(props: {
   readonly onCite?: ((text: string) => boolean) | undefined;
+  readonly onRefer?: ((request: HtmlRenderReferRequest) => boolean) | undefined;
   readonly citeItemId: string | undefined;
   readonly environmentId: EnvironmentId;
   readonly threadId: ThreadId;
@@ -369,6 +383,7 @@ export function ThreadHtmlRender(props: {
             uri={uri}
             title={title}
             onCite={props.onCite}
+            onRefer={props.onRefer}
             nested
             onLoadError={handleLoadError}
           />

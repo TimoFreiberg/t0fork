@@ -2524,6 +2524,13 @@ function renderFeedEntry(
           ((text) =>
             props.onCiteAssistantText?.(htmlRenderCitation(props, entry.itemId, text)) ?? false)
         }
+        onRefer={
+          props.onCiteAssistantText &&
+          ((request) =>
+            props.onCiteAssistantText?.(
+              htmlRenderCitation(props, entry.itemId, request.text, { label: request.label }),
+            ) ?? false)
+        }
         environmentId={props.environmentId}
         threadId={props.threadId}
         render={entry.render}

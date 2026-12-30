@@ -2,6 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import type { AssistantCitation } from "@t3tools/contracts/assistantCitations";
 import { EnvironmentId, MessageId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
+  assistantCitationLabel,
   assistantCitationsToPlainText,
   collectAssistantCitations,
   expandAssistantCitationsForProvider,
@@ -148,5 +149,25 @@ describe("assistant citation references", () => {
     expect(assistantCitationsToPlainText(prompt)).toBe(
       `${citation.text}${second.text}\n${citation.text}`,
     );
+  });
+
+  it("round-trips an optional label and prefers comment over label over text", () => {
+    const labeled: AssistantCitation = {
+      ...legacyCitation,
+      label: "Approve migration 0042",
+    };
+    const href = formatAssistantCitationHref(labeled);
+    expect(href).toContain("&label=Approve+migration+0042");
+    expect(parseAssistantCitationHref(href)).toStrictEqual(labeled);
+    expect(assistantCitationLabel(labeled)).toBe("Approve migration 0042");
+
+    const commented = withAssistantCitationComment(labeled, "Apply after backup");
+    expect(commented.label).toBe("Approve migration 0042");
+    expect(assistantCitationLabel(commented)).toBe("Apply after backup");
+
+    const expanded = expandAssistantCitationsForProvider(serializeAssistantCitation(labeled));
+    expect(readProviderContext(expanded)).toStrictEqual([
+      { id: "assistant-quote-1", citation: labeled },
+    ]);
   });
 });

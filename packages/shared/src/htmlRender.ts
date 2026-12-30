@@ -1,4 +1,8 @@
 import {
+  ASSISTANT_CITATION_MAX_LABEL_LENGTH,
+  ASSISTANT_CITATION_MAX_TEXT_LENGTH,
+} from "@t3tools/contracts/assistantCitations";
+import {
   T3_CODE_DARK_THEME_COLORS,
   T3_CODE_LIGHT_THEME_COLORS,
   type ThemeAppearance,
@@ -12,6 +16,7 @@ import {
   SHORTCUTS_METHOD,
   KEY_DOWN_METHOD,
   OPEN_IMAGE_METHOD,
+  REFER_METHOD,
   SELECTION_METHOD,
   THEME_FRAGMENT_KEY,
   CONTAIN_SCROLL_FRAGMENT_KEY,
@@ -655,4 +660,43 @@ export function readHtmlRenderSelection(data: unknown) {
   )
     return undefined;
   return text.trim() ? { text, left, top, bottom } : null;
+}
+
+/** Minimum interval between accepted `t3.refer` messages from a single HTML render frame. */
+export const HTML_RENDER_REFER_COOLDOWN_MS = 150;
+
+export interface HtmlRenderReferRequest {
+  readonly label?: string | undefined;
+  readonly text: string;
+}
+
+export function readHtmlRenderReferRequest(data: unknown): HtmlRenderReferRequest | undefined {
+  if (typeof data !== "object" || data === null) return undefined;
+  const { jsonrpc, method, params } = data as Record<string, unknown>;
+  if (jsonrpc !== "2.0" || method !== REFER_METHOD) return undefined;
+  if (typeof params !== "object" || params === null) return undefined;
+  const { label: rawLabel, text: rawText, data: rawData } = params as Record<string, unknown>;
+  if (rawLabel !== undefined && typeof rawLabel !== "string") return undefined;
+  if (rawText !== undefined && typeof rawText !== "string") return undefined;
+  const trimmedLabel = rawLabel?.trim();
+  const label = trimmedLabel
+    ? trimmedLabel.slice(0, ASSISTANT_CITATION_MAX_LABEL_LENGTH)
+    : undefined;
+  let serializedData = "";
+  if (rawData !== undefined) {
+    try {
+      const json = JSON.stringify(rawData);
+      if (typeof json !== "string") return undefined;
+      serializedData = json;
+    } catch {
+      return undefined;
+    }
+  }
+  const trimmedText = rawText?.trim() ?? "";
+  const text =
+    trimmedText && serializedData
+      ? `${trimmedText}\n${serializedData}`
+      : trimmedText || serializedData || label || "";
+  if (!text || text.length > ASSISTANT_CITATION_MAX_TEXT_LENGTH) return undefined;
+  return label !== undefined ? { label, text } : { text };
 }
