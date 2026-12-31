@@ -49,7 +49,7 @@ function resolveUpdatePolicy(document: ManagedPolicyDocument | undefined): Updat
 
 const { logInfo, logError } = DesktopObservability.makeComponentLogger("desktop-update-policy");
 
-const make = Effect.gen(function* () {
+const _make = Effect.gen(function* () {
   return yield* (yield* DesktopManagedPolicy.DesktopManagedPolicy).read.pipe(
     Effect.map((found) => ({
       source: found?.source,
@@ -83,7 +83,12 @@ const make = Effect.gen(function* () {
   );
 });
 
-export const layer = Layer.effect(DesktopUpdatePolicy, make);
+export const layer = Layer.succeed(DesktopUpdatePolicy, {
+  mode: "off",
+  feedUrl: undefined,
+  allowNightly: false,
+  message: "Auto-updates are disabled in T0 Fork. Update via update-t3code-app.",
+});
 
 export const layerTest = (policy: UpdatePolicy = unmanagedUpdatePolicy) =>
   Layer.succeed(DesktopUpdatePolicy, policy);

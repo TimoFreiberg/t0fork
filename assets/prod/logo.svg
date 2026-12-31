@@ -1,4 +1,37 @@
-<svg width="128" height="128" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
-<path d="M0 10C0 4.47715 4.47715 0 10 0H118C123.523 0 128 4.47715 128 10V118C128 123.523 123.523 128 118 128H10C4.47715 128 0 123.523 0 118V10Z" fill="black"/>
-<path d="M33.4509 93V47.56H15.5309V37H64.3309V47.56H46.4109V93H33.4509ZM86.7253 93.96C82.832 93.96 78.9653 93.4533 75.1253 92.44C71.2853 91.3733 68.032 89.88 65.3653 87.96L70.4053 78.04C72.5386 79.5867 75.0186 80.8133 77.8453 81.72C80.672 82.6267 83.5253 83.08 86.4053 83.08C89.6586 83.08 92.2186 82.44 94.0853 81.16C95.952 79.88 96.8853 78.12 96.8853 75.88C96.8853 73.7467 96.0586 72.0667 94.4053 70.84C92.752 69.6133 90.0853 69 86.4053 69H80.4853V60.44L96.0853 42.76L97.5253 47.4H68.1653V37H107.365V45.4L91.8453 63.08L85.2853 59.32H89.0453C95.9253 59.32 101.125 60.8667 104.645 63.96C108.165 67.0533 109.925 71.0267 109.925 75.88C109.925 79.0267 109.099 81.9867 107.445 84.76C105.792 87.48 103.259 89.6933 99.8453 91.4C96.432 93.1067 92.0586 93.96 86.7253 93.96Z" fill="white"/>
-</svg>
+<svg data-svg="D4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+            <defs>
+              <clipPath id="d4-clip">
+                <path d="M 80 8 H 176 C 229 8 248 27 248 80 V 176 C 248 229 229 248 176 248 H 80 C 27 248 8 229 8 176 V 80 C 8 27 27 8 80 8 Z"/>
+              </clipPath>
+              <linearGradient id="d4-bg" x1="0.5" y1="0" x2="0.5" y2="1">
+                <stop offset="0%" stop-color="#18181b"/>
+                <stop offset="100%" stop-color="#0f0f12"/>
+              </linearGradient>
+              <linearGradient id="d4-rim" x1="0.5" y1="0" x2="0.5" y2="1">
+                <stop offset="0%" stop-color="#484850"/>
+                <stop offset="100%" stop-color="#29292f"/>
+              </linearGradient>
+            </defs>
+            <g id="d4-art">
+              <g clip-path="url(#d4-clip)">
+                <rect x="8" y="8" width="240" height="240" fill="url(#d4-bg)"/>
+                <path d="M 80 8 H 176 C 229 8 248 27 248 80 V 176 C 248 229 229 248 176 248 H 80 C 27 248 8 229 8 176 V 80 C 8 27 27 8 80 8 Z" fill="none" stroke="url(#d4-rim)" stroke-width="8"/>
+              </g>
+
+              <!-- Crisp geometric hot-pink branch peeling tangentially from lower T trunk + hollow Swiss commit ring -->
+              <path d="M 74 174 C 74 134, 112 138, 112 104" fill="none" stroke="#f472b6" stroke-width="12" stroke-linecap="round"/>
+              <circle cx="112" cy="104" r="8.8" fill="#131316" stroke="#f472b6" stroke-width="5.5"/>
+
+              <!-- 16px-grid architectural Swiss T (#e6e6ea) with solid geometric commit foot -->
+              <g fill="#e6e6ea">
+                <path d="M 37 58 H 111 Q 114 58 114 61 V 75 Q 114 78 111 78 H 84.5 V 184 H 63.5 V 78 H 37 Q 34 78 34 75 V 61 Q 34 58 37 58 Z"/>
+                <circle cx="74" cy="185" r="12.5"/>
+              </g>
+
+              <!-- Pure Swiss geometric stadium 0 (#f472b6) with wide 40u open counter & monospace center dot -->
+              <g fill="#f472b6">
+                <path fill-rule="evenodd" d="M 181 56 C 204 56 222 74 222 97 V 159 C 222 182 204 200 181 200 C 158 200 140 182 140 159 V 97 C 140 74 158 56 181 56 Z M 181 77 C 169.5 77 161 85.5 161 97 V 159 C 161 170.5 169.5 179 181 179 C 192.5 179 201 170.5 201 159 V 97 C 201 85.5 192.5 77 181 77 Z"/>
+                <circle cx="181" cy="128" r="7.5"/>
+              </g>
+            </g>
+          </svg>

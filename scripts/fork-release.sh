@@ -10,7 +10,7 @@ set -euo pipefail
 #   ./scripts/fork-release.sh [tag] [--no-rebase] [--local-mac-only] [--run-id <ci-run-id>]
 
 UPSTREAM_REPO="${T3CODE_UPSTREAM_REPO:-pingdotgg/t3code}"
-FORK_REPO="${T3CODE_FORK_REPO:-TimoFreiberg/t3code}"
+FORK_REPO="${T3CODE_FORK_REPO:-TimoFreiberg/t0fork}"
 FORK_BRANCH="${T3CODE_FORK_BRANCH:-tfreiberg/fork}"
 
 TAG=""
