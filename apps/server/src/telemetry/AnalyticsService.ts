@@ -658,4 +658,23 @@ export const make = Effect.gen(function* () {
   });
 });
 
-export const layer = Layer.effect(AnalyticsService, make);
+const forkDisabledStatus: ServerTelemetryStatus = {
+  effectiveTier: "off",
+  configuredTier: "off",
+  lockedBy: "environment",
+  lockDetail: "T0 Fork",
+};
+
+export const layer = Layer.succeed(
+  AnalyticsService,
+  AnalyticsService.of({
+    status: Effect.succeed(forkDisabledStatus),
+    statusChanges: Stream.make(forkDisabledStatus),
+    record: Effect.fn("AnalyticsService.record")(() => Effect.succeed(false)),
+    recordError: Effect.fn("AnalyticsService.recordError")(() => Effect.succeed(false)),
+    setTier: Effect.fn("AnalyticsService.setTier")(() => Effect.succeed(forkDisabledStatus)),
+    flush: Effect.void,
+    recordOwners: Effect.fn("AnalyticsService.recordOwners")(() => Effect.void),
+    watchOwners: Effect.fn("AnalyticsService.watchOwners")(() => Effect.void),
+  }),
+);
